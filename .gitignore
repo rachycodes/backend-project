@@ -1,0 +1,7 @@
+/ios
+/android
+.venv/
+__pycache__/
+.env
+instance/
+*.pyc
