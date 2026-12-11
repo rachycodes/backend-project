@@ -1,13 +1,15 @@
 from datetime import datetime, timezone
 from .extensions import db
-
+import uuid
+from datetime import datetime, timezone
+from werkzeug.security import generate_password_hash, check_password_hash
 
 class Dream(db.Model):
     __tablename__ = "dreams"
 
     id = db.Column(db.Integer, primary_key=True)
 
-    user_id = db.Column(db.Integer, nullable=False)
+    user_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False)
 
     title = db.Column(db.String(150), nullable=False)
 
@@ -35,3 +37,79 @@ class Dream(db.Model):
             "longitude": self.longitude,
             "created_at": self.created_at.isoformat()
         }
+
+class User(db.Model):
+    __tablename__ = "users"
+
+    id = db.Column(
+        db.String(36),
+        primary_key=True,
+        default=lambda: str(uuid.uuid4())
+    )
+
+    password_hash = db.Column(
+    db.String(255),
+    nullable=True
+)
+
+    username = db.Column(
+        db.String(50),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    email = db.Column(
+        db.String(255),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    display_name = db.Column(
+        db.String(100),
+        nullable=True
+    )
+
+    avatar_url = db.Column(
+        db.String(500),
+        nullable=True
+    )
+
+    bio = db.Column(
+        db.String(300),
+        nullable=True
+    )
+
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        if not self.password_hash:
+            return False
+        return check_password_hash(self.password_hash, password)
+    
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "username": self.username,
+            "email": self.email,
+            "display_name": self.display_name,
+            "avatar_url": self.avatar_url,
+            "bio": self.bio,
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat()
+        }
+
