@@ -4,7 +4,7 @@ from .auth import login_required, admin_required
 from .extensions import db
 from .models import Dream
 from .auth import login_required, admin_required
-
+from sqlalchemy.orm import joinedload
 
 dreams_bp = Blueprint("dreams", __name__, url_prefix="/dreams")
 
@@ -40,8 +40,21 @@ def create_dream():
 @dreams_bp.get("/", strict_slashes=False)
 @login_required
 def list_dreams():
-    dreams = Dream.query.all()
+    dreams = (
+        Dream.query
+        .filter(Dream.user_id == g.current_user.id)
+        .order_by(Dream.created_at.desc())
+        .all()
+    )
     return jsonify([d.to_dict() for d in dreams]), 200
+
+@dreams_bp.get("/<int:dream_id>", strict_slashes=False)
+@login_required
+def get_dream(dream_id):
+    dream = db.session.get(Dream, dream_id)
+    if dream is None or dream.user_id != g.current_user.id and g.current_user.role != "admin":
+        return jsonify({"error": "Dream not found"}), 404
+    return jsonify(dream.to_dict()), 200
 
 @dreams_bp.delete("/<int:dream_id>", strict_slashes=False)
 @admin_required
