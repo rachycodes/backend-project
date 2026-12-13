@@ -3,7 +3,7 @@ import os
 import requests
 from flask import Blueprint, request, jsonify
 from sqlalchemy.exc import IntegrityError
-
+from .auth import login_required
 from .extensions import db
 from .models import User
 from .auth import create_token
@@ -99,3 +99,5 @@ def login():
 
     # 3. Issue our own JWT
     return jsonify({"token": create_token(user), "user": user.to_dict()}), 200
+
+from .auth import login_required, admin_required

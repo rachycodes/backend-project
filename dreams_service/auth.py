@@ -15,7 +15,7 @@ def create_token(user):
         raise RuntimeError("JWT_SECRET is not set. Check backend/.env and restart the server.")
     payload = {
         "sub": user.id,
-        "role": "user",  # no role column yet, so a fixed value
+        "role": user.role,
         "exp": datetime.now(timezone.utc) + timedelta(hours=1),
     }
     return jwt.encode(payload, secret, algorithm="HS256")
@@ -41,6 +41,17 @@ def login_required(f):
             return jsonify({"error": "User not found"}), 401
 
         g.current_user = user
+        return f(*args, **kwargs)
+
+    return wrapper
+
+
+def admin_required(f):
+    @login_required
+    @wraps(f)
+    def wrapper(*args, **kwargs):
+        if g.current_user.role != "admin":
+            return jsonify({"error": "Admin access required"}), 403
         return f(*args, **kwargs)
 
     return wrapper
