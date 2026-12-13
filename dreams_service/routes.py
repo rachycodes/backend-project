@@ -1,8 +1,9 @@
 from flask import Blueprint, jsonify, request, g
-
+from .models import Dream, User
+from .auth import login_required, admin_required
 from .extensions import db
 from .models import Dream
-from .auth import login_required
+from .auth import login_required, admin_required
 
 
 dreams_bp = Blueprint("dreams", __name__, url_prefix="/dreams")
@@ -37,6 +38,27 @@ def create_dream():
 
 
 @dreams_bp.get("/", strict_slashes=False)
+@login_required
 def list_dreams():
     dreams = Dream.query.all()
     return jsonify([d.to_dict() for d in dreams]), 200
+
+@dreams_bp.delete("/<int:dream_id>", strict_slashes=False)
+@admin_required
+def delete_dream(dream_id):
+    dream = db.session.get(Dream, dream_id)
+    if dream is None:
+        return jsonify({"error": "Dream not found"}), 404
+    db.session.delete(dream)
+    db.session.commit()
+    return jsonify({"deleted": dream_id}), 200
+
+@dreams_bp.get("/admin-report", strict_slashes=False)
+@admin_required
+def admin_report():
+    return jsonify({
+        "message": "Admin access confirmed",
+        "admin": g.current_user.username,
+        "total_dreams": Dream.query.count(),
+        "total_users": User.query.count(),
+    }), 200
