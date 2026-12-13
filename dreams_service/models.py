@@ -36,8 +36,18 @@ class Dream(db.Model):
             "latitude": self.latitude,
             "longitude": self.longitude,
             "created_at": self.created_at.isoformat()
+            
         }
-
+    def to_public_dict(self):
+        return {
+            "id": self.id,
+            "username": self.username,
+            "display_name": self.display_name,
+            "avatar_url": self.avatar_url,
+            "bio": self.bio,
+            "created_at": self.created_at.isoformat(),
+        }
+    
 class User(db.Model):
     __tablename__ = "users"
 
@@ -51,6 +61,12 @@ class User(db.Model):
     db.String(255),
     nullable=True
 )
+    role = db.Column(
+        db.String(20),
+        nullable=False,
+        default="user",
+        server_default="user"
+    )
 
     username = db.Column(
         db.String(50),
