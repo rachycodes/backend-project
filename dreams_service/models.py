@@ -1,8 +1,10 @@
-from datetime import datetime, timezone
-from .extensions import db
 import uuid
 from datetime import datetime, timezone
+
 from werkzeug.security import generate_password_hash, check_password_hash
+
+from .extensions import db
+
 
 class Dream(db.Model):
     __tablename__ = "dreams"
@@ -10,6 +12,8 @@ class Dream(db.Model):
     id = db.Column(db.Integer, primary_key=True)
 
     user_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False)
+
+    author = db.relationship("User", back_populates="dreams")
 
     title = db.Column(db.String(150), nullable=False)
 
@@ -35,19 +39,10 @@ class Dream(db.Model):
             "category": self.category,
             "latitude": self.latitude,
             "longitude": self.longitude,
-            "created_at": self.created_at.isoformat()
-            
-        }
-    def to_public_dict(self):
-        return {
-            "id": self.id,
-            "username": self.username,
-            "display_name": self.display_name,
-            "avatar_url": self.avatar_url,
-            "bio": self.bio,
             "created_at": self.created_at.isoformat(),
         }
-    
+
+
 class User(db.Model):
     __tablename__ = "users"
 
@@ -57,10 +52,18 @@ class User(db.Model):
         default=lambda: str(uuid.uuid4())
     )
 
+    dreams = db.relationship(
+        "Dream",
+        back_populates="author",
+        cascade="all, delete-orphan",
+        order_by="Dream.created_at.desc()",
+    )
+
     password_hash = db.Column(
-    db.String(255),
-    nullable=True
-)
+        db.String(255),
+        nullable=True
+    )
+
     role = db.Column(
         db.String(20),
         nullable=False,
@@ -109,6 +112,7 @@ class User(db.Model):
         onupdate=lambda: datetime.now(timezone.utc),
         nullable=False
     )
+
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
 
@@ -116,8 +120,9 @@ class User(db.Model):
         if not self.password_hash:
             return False
         return check_password_hash(self.password_hash, password)
-    
+
     def to_dict(self):
+        """Full profile, for the owner only (includes email)."""
         return {
             "id": self.id,
             "username": self.username,
@@ -126,6 +131,16 @@ class User(db.Model):
             "avatar_url": self.avatar_url,
             "bio": self.bio,
             "created_at": self.created_at.isoformat(),
-            "updated_at": self.updated_at.isoformat()
+            "updated_at": self.updated_at.isoformat(),
         }
 
+    def to_public_dict(self):
+        """Safe for anyone to see: no email, role, or password hash."""
+        return {
+            "id": self.id,
+            "username": self.username,
+            "display_name": self.display_name,
+            "avatar_url": self.avatar_url,
+            "bio": self.bio,
+            "created_at": self.created_at.isoformat(),
+        }
