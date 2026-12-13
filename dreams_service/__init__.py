@@ -23,9 +23,11 @@ def create_app(config_class=DevelopmentConfig):
     from . import models
     from .routes import dreams_bp
     from .auth_routes import auth_bp
+    from .user_routes import users_bp
 
     app.register_blueprint(dreams_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(users_bp)
     @app.errorhandler(HTTPException)
     def handle_http_error(e):
         return jsonify({"error": e.name, "message": e.description}), e.code
